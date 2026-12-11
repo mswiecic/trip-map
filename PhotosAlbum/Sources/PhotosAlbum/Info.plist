@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>local.trip-map.photos-album</string>
+    <key>CFBundleName</key>
+    <string>photos-album</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>photos-album reads the date and location of photos in an album to draw a trip map.</string>
+</dict>
+</plist>

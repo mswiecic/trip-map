@@ -1,0 +1,4 @@
+# Stop names for trip-map.ts: "number = name" or "current name = new name".
+# Generate a template with --write-names, edit it, then pass it with --names.
+2 = Vienna
+Wenecja = Venezia

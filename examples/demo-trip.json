@@ -1,0 +1,15 @@
+[
+  { "filename": "IMG_0001.HEIC", "date": "2026-06-01T09:12:00.000Z", "latitude": 50.0614, "longitude": 19.9372, "place": "Kraków" },
+  { "filename": "IMG_0002.HEIC", "date": "2026-06-01T11:40:00.000Z", "latitude": 50.0540, "longitude": 19.9355, "place": "Kraków" },
+  { "filename": "IMG_0003.HEIC", "date": "2026-06-02T15:05:00.000Z", "latitude": 48.2082, "longitude": 16.3738, "place": "Wiedeń" },
+  { "filename": "IMG_0004.HEIC", "date": "2026-06-02T17:30:00.000Z", "latitude": 48.1858, "longitude": 16.3128, "place": "Wiedeń" },
+  { "filename": "IMG_0005.HEIC", "date": "2026-06-03T10:20:00.000Z", "latitude": 47.0707, "longitude": 15.4395, "place": "Graz" },
+  { "filename": "IMG_0006.HEIC", "date": "2026-06-04T12:00:00.000Z", "latitude": 46.6247, "longitude": 14.3053, "place": "Klagenfurt" },
+  { "filename": "IMG_0007.HEIC", "date": "2026-06-05T08:45:00.000Z", "latitude": 45.4408, "longitude": 12.3155, "place": "Wenecja" },
+  { "filename": "IMG_0008.HEIC", "date": "2026-06-05T18:10:00.000Z", "latitude": 45.4340, "longitude": 12.3388, "place": "Wenecja" },
+  { "filename": "IMG_0009.HEIC", "date": "2026-06-06T14:00:00.000Z", "latitude": 46.4983, "longitude": 11.3548, "place": "Bolzano" },
+  { "filename": "IMG_0010.HEIC", "date": "2026-06-07T13:25:00.000Z", "latitude": 47.2692, "longitude": 11.4041, "place": "Innsbruck" },
+  { "filename": "IMG_0011.HEIC", "date": "2026-06-08T16:00:00.000Z", "latitude": 48.1351, "longitude": 11.5820, "place": "Monachium" },
+  { "filename": "IMG_0012.HEIC", "date": "2026-06-09T19:30:00.000Z", "latitude": 50.0755, "longitude": 14.4378, "place": "Praga" },
+  { "filename": "IMG_0013.MOV",  "date": "2026-06-09T20:00:00.000Z", "latitude": null, "longitude": null, "place": null }
+]
