@@ -352,23 +352,39 @@ function renderHtml(stops: Stop[], title: string, loop: boolean, cartoKey: strin
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const { stops, loop, cartoKey } = ${data};
-const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+const darkQuery = matchMedia("(prefers-color-scheme: dark)");
 const css = getComputedStyle(document.documentElement);
-const routeColor = css.getPropertyValue("--route").trim();
 const fmt = new Intl.DateTimeFormat(navigator.language, { day: "numeric", month: "short" });
 const esc = (s) => s.replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 
 const map = L.map("map", { zoomSnap: 0.25 });
 const osmAttr = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-if (cartoKey) {
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/" + (dark ? "dark_all" : "light_all") + "/{z}/{x}/{y}{r}.png?key=" + encodeURIComponent(cartoKey), {
-    maxZoom: 19, subdomains: "abcd",
-    attribution: osmAttr + ' &copy; <a href="https://carto.com/attributions">CARTO</a>',
-  }).addTo(map);
-} else {
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: osmAttr }).addTo(map);
-  if (dark) document.body.classList.add("osm-dark");
+
+// Everything theme-dependent lives here so it can follow a live system/browser theme change.
+// Declared before applyTheme() first runs (no TDZ); route lines are added to routeLines later.
+let tiles = null;
+let routeColor = "";
+const routeLines = [];
+let viewReady = false; // set after the first fitBounds; arrowheads need a positioned map
+
+function applyTheme() {
+  const dark = darkQuery.matches;
+  if (tiles) map.removeLayer(tiles);
+  if (cartoKey) {
+    tiles = L.tileLayer("https://{s}.basemaps.cartocdn.com/" + (dark ? "dark_all" : "light_all") + "/{z}/{x}/{y}{r}.png?key=" + encodeURIComponent(cartoKey), {
+      maxZoom: 19, subdomains: "abcd",
+      attribution: osmAttr + ' &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    }).addTo(map);
+  } else {
+    tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: osmAttr }).addTo(map);
+    document.body.classList.toggle("osm-dark", dark);
+  }
+  routeColor = css.getPropertyValue("--route").trim();
+  for (const line of routeLines) line.setStyle({ color: routeColor });
+  if (viewReady) drawHeads();
 }
+applyTheme();
+darkQuery.addEventListener("change", applyTheme);
 
 const legs = [];
 for (let i = 0; i < stops.length - 1; i++) legs.push([stops[i], stops[i + 1]]);
@@ -387,7 +403,7 @@ function curve(a, b, n = 24) {
 }
 
 const curves = legs.map(([a, b]) => curve(a, b));
-curves.forEach((pts) => L.polyline(pts, { color: routeColor, weight: 3, opacity: 0.9, lineCap: "round" }).addTo(map));
+curves.forEach((pts) => routeLines.push(L.polyline(pts, { color: routeColor, weight: 3, opacity: 0.9, lineCap: "round" }).addTo(map)));
 
 // Arrowheads are drawn in screen space so they stay the same size at every zoom.
 const heads = L.layerGroup().addTo(map);
@@ -439,6 +455,7 @@ document.getElementById("meta").textContent =
 
 map.fitBounds(L.featureGroup(markers).getBounds(), { padding: [50, 50] });
 drawHeads();
+viewReady = true;
 </script>
 </body>
 </html>
