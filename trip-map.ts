@@ -336,6 +336,20 @@ function renderHtml(stops: Stop[], title: string, loop: boolean, cartoKey: strin
     font: 13px "Bricolage Grotesque", system-ui, sans-serif; padding: 2px 6px;
   }
   .leaflet-tooltip.label::before { display: none; }
+  /* Poster (#plakat): a layout for a screenshot to keep in Apple Photos. Header above a full-width map. */
+  .poster-head { display: none; }
+  body.poster { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  body.poster aside, body.poster .leaflet-control-zoom { display: none; }
+  body.poster .poster-head {
+    display: block; padding: 40px 48px 32px; background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  .poster-head h1 { font-size: 52px; margin-bottom: 10px; }
+  .poster-head p { margin: 0; color: var(--muted); font-size: 22px; line-height: 1.4; }
+  /* The poster uses fractional zoom, which leaves hairline seams between scaled tiles: overlap them
+     by half a pixel, blending normally (Leaflet's plus-lighter would turn the overlap into a bright line). */
+  body.poster .leaflet-container img.leaflet-tile {
+    mix-blend-mode: normal; width: 256.5px !important; height: 256.5px !important;
+  }
   @media (max-width: 720px) {
     body { grid-template-columns: 1fr; grid-template-rows: 60vh auto; }
     aside { order: 2; border-right: 0; border-top: 1px solid var(--line); }
@@ -343,6 +357,11 @@ function renderHtml(stops: Stop[], title: string, loop: boolean, cartoKey: strin
 </style>
 </head>
 <body>
+<header class="poster-head">
+  <h1>${escHtml(title)}</h1>
+  <p id="poster-dates"></p>
+  <p id="poster-stats"></p>
+</header>
 <aside>
   <h1>${escHtml(title)}</h1>
   <p class="meta" id="meta"></p>
@@ -352,12 +371,17 @@ function renderHtml(stops: Stop[], title: string, loop: boolean, cartoKey: strin
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const { stops, loop, cartoKey } = ${data};
+// #plakat in the address switches to the poster layout; map options differ, so reload on change.
+const poster = location.hash === "#plakat";
+if (poster) document.body.classList.add("poster");
+addEventListener("hashchange", () => location.reload());
 const darkQuery = matchMedia("(prefers-color-scheme: dark)");
 const css = getComputedStyle(document.documentElement);
 const fmt = new Intl.DateTimeFormat(navigator.language, { day: "numeric", month: "short" });
 const esc = (s) => s.replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 
-const map = L.map("map", { zoomSnap: 0.25 });
+// Poster: fit the route exactly (fractional zoom), no fade-in that would leave tiles at uneven brightness.
+const map = L.map("map", poster ? { zoomSnap: 0, fadeAnimation: false } : { zoomSnap: 0.25 });
 const osmAttr = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
 // Everything theme-dependent lives here so it can follow a live system/browser theme change.
@@ -450,12 +474,33 @@ const markers = stops.map((s, i) => {
 
 const total = stops.reduce((n, s) => n + s.count, 0);
 const km = legs.reduce((sum, [a, b]) => sum + map.distance([a.lat, a.lon], [b.lat, b.lon]) / 1000, 0);
-document.getElementById("meta").textContent =
-  stops.length + " przystanków, " + total + " zdjęć, ok. " + Math.round(km).toLocaleString() + " km w linii prostej";
+const stats = stops.length + " przystanków, " + total + " zdjęć, ok. " + Math.round(km).toLocaleString() + " km w linii prostej";
+document.getElementById("meta").textContent = stats;
 
-map.fitBounds(L.featureGroup(markers).getBounds(), { padding: [50, 50] });
+if (poster) {
+  document.getElementById("poster-dates").textContent = new Intl.DateTimeFormat(navigator.language, { day: "numeric", month: "long", year: "numeric" })
+    .formatRange(new Date(stops[0].first), new Date(stops[stops.length - 1].last));
+  document.getElementById("poster-stats").textContent = stats;
+}
+
+// Poster: margin of 12% of the map's shorter side, plus room for the labels right of the pins.
+const pad = poster ? Math.round(Math.min(map.getSize().x, map.getSize().y) * 0.12) + 20 : 50;
+map.fitBounds(L.featureGroup(markers).getBounds(), { paddingTopLeft: [pad, pad], paddingBottomRight: [pad + (poster ? 90 : 0), pad] });
 drawHeads();
 viewReady = true;
+
+// Poster: move a label to the left of its pin when it would cover another pin.
+if (poster) {
+  markers.forEach((m, i) => {
+    const p = map.latLngToContainerPoint(m.getLatLng());
+    const w = m.getTooltip().getElement().offsetWidth;
+    const covers = markers.some((o, j) => {
+      const q = map.latLngToContainerPoint(o.getLatLng());
+      return j !== i && q.x > p.x && q.x - 13 < p.x + 14 + w && Math.abs(q.y - p.y) < 26;
+    });
+    if (covers) m.unbindTooltip().bindTooltip(esc(stops[i].name), { permanent: true, direction: "left", offset: [-14, 0], className: "label" });
+  });
+}
 </script>
 </body>
 </html>

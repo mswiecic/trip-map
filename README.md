@@ -111,6 +111,11 @@ refuse pages opened as files: serve the folder instead (`npx serve .`).
 
 The page follows the system light/dark theme. Its interface text is in Polish.
 
+**A picture for Apple Photos:** add `#plakat` to the address (`trip-map.html#plakat`) for a
+poster layout: title, date range and stats above a full-width map, without the stop list
+and zoom buttons. Size the window to the shape you want, take a screenshot (⇧⌘4, then
+Space and click the window) and add it to the trip's album.
+
 ## Privacy
 
 Exported JSON holds the GPS position of every photo, and a generated map embeds your

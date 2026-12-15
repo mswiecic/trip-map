@@ -16,8 +16,12 @@ Keep these unless an item below explicitly decides otherwise:
 
 - `trip-map.ts` stays dependency-free (Node built-ins only). The HTML page loads
   Leaflet and fonts from a CDN; nothing else is fetched at view time.
-- Images are rendered from the same page in headless Chrome (decided over MapKit:
-  same look, same code, fastest first result). Revisit MapKit only if video needs it.
+- Images come from the same page. For one image a browser screenshot of the `#plakat`
+  layout is enough; automated rendering (headless Chrome over the DevTools protocol,
+  preferred over MapKit: same look, same code) waits until many images are needed, i.e.
+  stop cards (3). A working prototype was tried and dropped as too much code for one
+  image: forcing the light theme, waiting for tiles and fonts, a local HTTP server so
+  OpenStreetMap tiles load. Revisit MapKit only if video needs it.
 - Interface text on maps and images is Polish; code, comments and docs are English.
 - Anything theme-dependent in the page's script goes through `applyTheme()`.
   Images default to the light theme (Photos has no theme switch for an image).
@@ -26,18 +30,15 @@ Keep these unless an item below explicitly decides otherwise:
 - The JSON input format stays backward compatible: new fields are optional, and
   `osxphotos query --json` output keeps working.
 
-## 1. Whole-route map as PNG
+## 1. Whole-route map as a picture — done
 
-`trip-map.ts --png <file>`: one image with the route, numbered stops, title, date
-range and stats ("11 przystanków, 557 zdjęć, ok. N km").
+`trip-map.html#plakat`: a poster layout to screenshot and add to the album. Title,
+date range and stats ("11 przystanków, 557 zdjęć, ok. N km") above a full-width map,
+no side list or zoom buttons.
 
-- Poster layout of the same page: header band with title and stats above the map, no
-  side list, no zoom controls; Polish dates regardless of the browser's locale.
-- Rendered by driving headless Chrome over the DevTools protocol with Node's built-in
-  WebSocket: force the light theme, set size and pixel ratio, wait until tiles and fonts
-  have loaded, capture. Served from a throwaway local HTTP server, so OpenStreetMap
-  tiles work without a CARTO key.
-- Size option; default sized for viewing on a phone at 2× pixel ratio.
+- Lessons for automated rendering later: disable Leaflet's tile fade-in (a capture
+  catches tiles at uneven brightness), and at fractional zoom overlap tiles by half a
+  pixel with normal blending (Leaflet's `plus-lighter` makes the seams bright lines).
 
 ## 2. Real roads instead of arcs
 
@@ -98,6 +99,7 @@ each leg progressively, with the stop name and day.
 
 ## Done
 
+- 2026-12: `#plakat` poster layout of the map, for a screenshot to keep in Photos.
 - 2026-12: live light/dark switching of the basemap, route colour and arrowheads.
 - 2026-12: removed the old JXA exporter (`photos-album.js`); the Swift
   `photos-album` is the only exporter.
