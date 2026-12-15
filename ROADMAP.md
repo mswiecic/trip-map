@@ -1,102 +1,100 @@
 # Roadmap
 
-Ideas for taking Trip Map further, roughly in the order worth doing them. Nothing here
-is committed to; pick, reorder or drop freely. Tick items off and note decisions as
-they land.
+## Goal
+
+Show the trip **inside Apple Photos**, next to the photos themselves: on an iPhone,
+without this app or a generated HTML page at hand. So the main outputs are images
+(and later a video) that live in the album and sync through iCloud. The interactive
+HTML map stays, and benefits from the same work where it applies.
+
+Items are in the order worth doing them. Pick, reorder or drop freely; tick items off
+and note decisions as they land.
 
 ## Ground rules
 
 Keep these unless an item below explicitly decides otherwise:
 
-- `trip-map.ts` stays dependency-free and writes one self-contained HTML file
-  (Leaflet and fonts from a CDN are the only external loads).
-- The page's interface text is Polish; code, comments and docs are English.
-- Anything theme-dependent in the page's script goes through `applyTheme()`, so it
-  follows a live light/dark switch (see the `--route` colour, route lines, arrowheads).
-- Privacy: personal trip data and generated maps stay out of git (`/*.json`, `/*.html`,
-  `/*.txt`); only `examples/` is shared. New outputs (thumbnails, PNGs) must be covered
-  too.
+- `trip-map.ts` stays dependency-free (Node built-ins only). The HTML page loads
+  Leaflet and fonts from a CDN; nothing else is fetched at view time.
+- Images are rendered from the same page in headless Chrome (decided over MapKit:
+  same look, same code, fastest first result). Revisit MapKit only if video needs it.
+- Interface text on maps and images is Polish; code, comments and docs are English.
+- Anything theme-dependent in the page's script goes through `applyTheme()`.
+  Images default to the light theme (Photos has no theme switch for an image).
+- Privacy: personal trip data and generated outputs stay out of git (`/*.json`,
+  `/*.html`, `/*.txt`, plus any new kinds such as `/*.png`); only `examples/` is shared.
 - The JSON input format stays backward compatible: new fields are optional, and
   `osxphotos query --json` output keeps working.
 
-## 1. Route playback
+## 1. Whole-route map as PNG
 
-A ▶ button that tours the stops in order: `flyTo` each stop, draw the leg into it
-progressively, highlight the current entry in the list, open its popup; pause/stop.
+`trip-map.ts --png <file>`: one image with the route, numbered stops, title, date
+range and stats ("11 przystanków, 557 zdjęć, ok. N km").
 
-- Page-only change: no new data needed.
-- Progressive drawing: grow each leg's polyline with `setLatLngs` over its `curve()`
-  points; show the leg's arrowhead when it completes.
-- Respect `prefers-reduced-motion` (jump instead of fly).
-- **Recommended first step**: big effect, small change.
+- Poster layout of the same page: header band with title and stats above the map, no
+  side list, no zoom controls; Polish dates regardless of the browser's locale.
+- Rendered by driving headless Chrome over the DevTools protocol with Node's built-in
+  WebSocket: force the light theme, set size and pixel ratio, wait until tiles and fonts
+  have loaded, capture. Served from a throwaway local HTTP server, so OpenStreetMap
+  tiles work without a CARTO key.
+- Size option; default sized for viewing on a phone at 2× pixel ratio.
 
-## 2. Day-by-day timeline
+## 2. Real roads instead of arcs
 
-Group the list by trip day ("Dzień 3 · 31 lip") and show how long each stop lasted
-(nights or hours), optionally a day slider that filters the map.
+Driving routes between stops and real distances instead of "w linii prostej". The
+biggest visual upgrade for a still image, and used by the HTML page too.
 
-- Stops already carry `first` / `last` (ISO, UTC). Decide which time zone defines a
-  "day": the browser's, or each stop's local one (needs a time zone per stop).
+- Query a routing service (OSRM) at generation time, store the geometry in the output,
+  cache answers on disk like the geocoder does, so re-runs make no requests. Check the
+  service's terms: the public OSRM demo server is not for heavy use.
+- Fall back to the current arc when no road route exists or looks wrong (ferry,
+  flight, manual stops far apart).
+- Arrowheads follow the road's last segment; distances shown as road kilometres.
 
-## 3. Photo thumbnails in popups
+## 3. Stop cards with a photo heatmap
 
-One or two small images per stop instead of just "201 zdj.".
+One image per stop, e.g. "Dzień 3 · Bamberg": a zoomed map of the stop with a heatmap
+of where the photos were taken (where you actually walked, e.g. around Paris), the
+leg that led there, dates and photo count, optionally the country flag.
 
-- `photos-album` (Swift): request small JPEGs with `PHImageManager` (about 320 px),
-  preferring favourites, else the first photo of the stop; write them as an optional
-  field per photo, e.g. `"thumb"`.
-- Decide: embed as base64 (one portable file, bigger) or write next to the HTML
-  (smaller, two things to share). Add the output folder to `.gitignore`.
-- Thumbnails show photo content: worth an explicit flag (e.g. `--thumbs`), off by
-  default.
+- Each card is dated just before the stop's first photo, so Photos places it at the
+  start of that stop's photos: browsing the album reads like chapters.
+- Heatmap drawn on a small hand-written canvas layer (no plugin). The image shows only
+  the rendered heat, not raw GPS points.
+- Country flag from `place.country_code`, which `photos-album` already writes but
+  `trip-map.ts` drops today; show nothing when missing (osxphotos, manual stops).
 
-## 4. Statistics and country flags
+## 4. Add the images to the album automatically
 
-Countries visited, number of days, longest leg, most photographed stop; a flag next to
-each stop.
+`photos-album` (Swift) imports generated images into the trip's album through
+PhotoKit, setting each asset's creation date and location directly (no EXIF
+editing), so cards land in the right place on the timeline and on the Photos map.
 
-- `photos-album` already writes `place.country_code`; `trip-map.ts` drops it today.
-  Carry the most common code per stop into `Stop` and render it as a flag emoji.
-- osxphotos and manual stops may lack it: show nothing then.
+- Needs read-write Photos access (today it is read-only).
+- Re-runs must replace earlier generated assets, not duplicate them: remember their
+  local identifiers, or mark them recognisably.
+- Manual import of the PNGs remains possible; then order depends on file dates.
 
-## 5. Route colour by day or stage
+## 5. Route playback video
 
-A gradient from start to finish, or one colour per country, so the way out and the way
-back of a `--loop` read apart.
+The route tour as an MP4 for the start of the album: fly from stop to stop, drawing
+each leg progressively, with the stop name and day.
 
-- Must stay theme-aware: derive colours from CSS variables in `applyTheme()`, and
-  colour the arrowheads to match their leg.
+- Same page in headless Chrome: step an animation clock frame by frame, capture each
+  frame, encode (ffmpeg if available, otherwise AVFoundation in Swift).
+- The HTML page can get the same playback as a ▶ button; respect
+  `prefers-reduced-motion` there.
 
-## 6. Photo heatmap layer
+## Later
 
-An optional layer with every photo position, showing where you actually walked
-(e.g. around Paris), not only stop centroids.
-
-- Embeds every GPS point in the HTML: bigger file and more sensitive data; make it a
-  flag.
-- Prefer a small hand-written canvas layer over a plugin, or load `leaflet.heat` from
-  the CDN.
-
-## 7. Real roads instead of arcs
-
-Driving routes between stops and real distances instead of "w linii prostej".
-
-- Query a routing service (OSRM) at generation time, store the geometry in the HTML,
-  cache answers like the geocoder does. Behind a flag; check the service's terms
-  (the public OSRM demo server is not for heavy use).
-
-## 8. Poster / PNG export
-
-A print-friendly layout, or `--png` that renders the map with title and stats to an
-image via headless Chrome (`--headless --screenshot --window-size ...
---force-device-scale-factor=2 --virtual-time-budget=8000` works on this Mac).
-
-## 9. Several trips on one map
-
-All holidays on one page with a switcher between trips.
-
-- Needs a grouping concept in the input (one file per trip, or a trip name per
-  record) and per-trip titles; a bigger format change, so last.
+- **Day-by-day timeline:** group the HTML list by trip day and show how long each stop
+  lasted. Decide which time zone defines a "day" (`first` / `last` are UTC).
+- **Route colour by day or stage:** gradient or per-country colours, theme-aware via
+  `applyTheme()`, arrowheads matching their leg.
+- **Photo thumbnails in HTML popups:** small JPEGs from `photos-album`
+  (`PHImageManager`), behind a flag; embed or write alongside, kept out of git.
+- **Several trips on one map:** needs a trip grouping in the input; a bigger format
+  change.
 
 ## Done
 
