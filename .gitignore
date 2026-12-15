@@ -10,6 +10,9 @@ xcuserdata/
 # Node
 node_modules/
 
+# JetBrains IDEs
+.idea/
+
 # Personal trip data and generated maps: GPS of your photos, and maps embed
 # your CARTO key. Keep them local; shareable samples live in examples/.
 /*.json

@@ -76,7 +76,7 @@ struct Item: Encodable {
 
     enum CodingKeys: String, CodingKey { case filename, date, latitude, longitude, place }
 
-    // Write nulls explicitly, like the JXA script did.
+    // Write nulls explicitly: items without GPS keep latitude, longitude and place as null.
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(filename, forKey: .filename)

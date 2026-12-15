@@ -1,8 +1,8 @@
 # photos-album
 
-Swift (PhotoKit) replacement for `photos-album.js`: exports the date and GPS of every
-item in an Apple Photos album as JSON for `trip-map.ts`, and fills `place` by reverse
-geocoding with CLGeocoder.
+Swift (PhotoKit) command-line tool: exports the date and GPS of every item in an Apple
+Photos album as JSON for `trip-map.ts`, and fills `place` by reverse geocoding with
+CLGeocoder.
 
 ```sh
 swift build -c release                       # binary: .build/release/photos-album
@@ -27,14 +27,13 @@ Privacy & Security > Photos).
 `place` has the shape `osxphotos query --json` uses. Because of `"source": "clgeocoder"`,
 `trip-map.ts` names such stops city first, then area of interest (from CLGeocoder that
 is often a landmark or square, e.g. "Wieża Eiffla" for all of Paris). osxphotos data
-keeps the old order. Dates keep milliseconds; the JXA script cut them to `.000`.
+keeps the old order. Dates keep milliseconds.
 Items without GPS have `latitude`, `longitude` and `place` set to `null`.
 
 ## Album matching
 
-Same as the JXA script: case, extra spaces and Unicode normalization are ignored; a
-name or full path (`Wakacje / Wakacje 2026`) matches exactly, otherwise a unique
-partial match is used. Shared albums appear as `Shared Albums / …`, built-in smart
+Case, extra spaces and Unicode normalization are ignored; a name or full path
+(`Wakacje / Wakacje 2026`) matches exactly, otherwise a unique partial match is used. Shared albums appear as `Shared Albums / …`, built-in smart
 albums as `Smart Albums / …`; your own smart albums keep their folder path.
 
 ## Geocoding

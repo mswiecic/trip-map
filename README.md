@@ -122,7 +122,6 @@ of git, so put your own trips there; only `examples/` is meant to be shared.
 ```
 PhotosAlbum/        Swift package: photos-album exporter (PhotoKit + CLGeocoder)
 trip-map.ts         JSON → HTML map generator (Node, no dependencies)
-photos-album.js     Original JXA exporter; no geocoding, no smart or shared albums
 examples/           Sample trip, manual stop and names file
 ```
 
