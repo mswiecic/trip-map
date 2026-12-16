@@ -10,6 +10,26 @@ Apple Photos album ──photos-album──▶ trip.json ──trip-map.ts──
                                       place names               list, popups
 ```
 
+<table>
+  <tr>
+    <th></th>
+    <th>Light</th>
+    <th>Dark</th>
+  </tr>
+  <tr>
+    <th>Map</th>
+    <td><img src="docs/screenshots/map-light.jpg" alt="Interactive map, light theme: numbered stop list beside a route across Central Europe"></td>
+    <td><img src="docs/screenshots/map-dark.jpg" alt="Interactive map, dark theme"></td>
+  </tr>
+  <tr>
+    <th><code>#plakat</code></th>
+    <td><img src="docs/screenshots/poster-light.jpg" alt="Poster layout, light theme: title, date range and stats above a full-width map"></td>
+    <td><img src="docs/screenshots/poster-dark.jpg" alt="Poster layout, dark theme"></td>
+  </tr>
+</table>
+
+<sub>Generated from <code>examples/</code> with CARTO tiles; the theme follows the system setting.</sub>
+
 ## Requirements
 
 - macOS 14 or later with the Swift toolchain (Xcode or Command Line Tools), for the exporter
@@ -128,6 +148,7 @@ of git, so put your own trips there; only `examples/` is meant to be shared.
 PhotosAlbum/        Swift package: photos-album exporter (PhotoKit + CLGeocoder)
 trip-map.ts         JSON → HTML map generator (Node, no dependencies)
 examples/           Sample trip, manual stop and names file
+docs/screenshots/   Pictures used in this README
 ```
 
 ## License
